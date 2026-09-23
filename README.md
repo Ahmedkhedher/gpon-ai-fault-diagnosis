@@ -57,12 +57,14 @@ An enterprise-grade, physics-accurate GPON Optical Distribution Network (ODN) si
 
 ### 1. ITU-T G.984 Optical Physics Engine
 - **Multi-Wavelength Attenuation**:
-  - Downstream: $1490\text{ nm} @ 0.25\text{ dB/km}$ (single-mode fiber G.652)
-  - Upstream: $1310\text{ nm} @ 0.35\text{ dB/km}$
+  - Downstream: `1490 nm` @ `0.25 dB/km` (ITU-T G.652 single-mode fiber)
+  - Upstream: `1310 nm` @ `0.35 dB/km`
 - **Optical Safety Margin Calculation**:
-  $$P_{\text{margin}} = P_{\text{rx}} - P_{\text{sensitivity\_min}}$$
-- **Photodiode Detector Measurement Noise**: Realistic RSSI detector jitter ($\sigma = 0.07\text{ dBm}$) avoiding synthetic flat lines.
-- **SFF-8472 Transceiver DDM Telemetry**: Operating temperature ($40\text{--}75^\circ\text{C}$), internal supply voltage ($3.3\text{V} \pm 0.05\text{V}$), and laser diode bias current ($12\text{--}35\text{ mA}$).
+  ```text
+  Margin (dB) = Received_Power (dBm) - Sensitivity_Min (dBm)
+  ```
+- **Photodiode Detector Measurement Noise**: Realistic RSSI detector jitter (`σ = 0.07 dBm`) avoiding synthetic flat lines.
+- **SFF-8472 Transceiver DDM Telemetry**: Operating temperature (`40°C – 75°C`), internal supply voltage (`3.3V ± 0.05V`), and laser diode bias current (`12 mA – 35 mA`).
 
 ### 2. Multi-ONT Concurrent Fleet Orchestration
 Simulates concurrent customer drop profiles sharing a 1:32 optical splitter tree:
@@ -75,10 +77,10 @@ Simulates concurrent customer drop profiles sharing a 1:32 optical splitter tree
 ### 3. Dynamic Remote Fault Injection Engine
 Supports targeted branch or broadcast fault injection over MQTT:
 - `bend`: Macro-bending insertion loss (+6.0 dB)
-- `cut`: Total physical fiber break / Loss of Signal ($P_{\text{rx}} = -55\text{ dBm}$)
+- `cut`: Total physical fiber break / Loss of Signal (`Rx Power = -55 dBm`)
 - `dirty_connector`: Endface contamination (+3.8 dB loss)
 - `laser_aging`: Laser diode degradation (high bias current + TX power drop)
-- `thermal_stress`: Transceiver thermal overload ($+28^\circ\text{C}$)
+- `thermal_stress`: Transceiver thermal overload (`+28°C`)
 - `restore`: Seamless link restoration to baseline
 - `demo`: Automated 60-second end-to-end presentation sequence
 
@@ -90,7 +92,7 @@ Supports targeted branch or broadcast fault injection over MQTT:
 
 ### 5. Enterprise Grafana NOC Dashboard
 Unified operations center providing:
-- Optical Power Received ($P_{\text{rx}}$) and Safety Margin Gauges
+- Optical Power Received (`Rx Power`) and Safety Margin Gauges
 - Path Loss and Received Power Time-Series Trends
 - Transceiver DDM telemetry (Temperature, Supply Voltage, Laser Bias Current)
 - Fleet Health Status Matrix
