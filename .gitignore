@@ -1,0 +1,32 @@
+# Environments & Binaries
+influxdb/
+*.zip
+*.tar.gz
+*.exe
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Logs & Temporary Files
+*.log
+collector.log
+network_sim.log
+check_ai.py
+check_telemetry.py
+sniff_ont1.py
+test_ai.py
+add_ai_dashboard.py
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

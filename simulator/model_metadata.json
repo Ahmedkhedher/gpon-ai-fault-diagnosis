@@ -1,0 +1,36 @@
+{
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 150,
+  "features": [
+    "fiber_length_km",
+    "splitters_ratio",
+    "total_loss_db",
+    "rx_power_dbm",
+    "optical_margin_db",
+    "temperature_c",
+    "voltage_v",
+    "laser_bias_current_ma",
+    "loss_per_km"
+  ],
+  "classes": [
+    "Dirty_Connector",
+    "Fiber_Bend",
+    "Fiber_Cut",
+    "Healthy",
+    "Laser_Aging",
+    "Thermal_Stress"
+  ],
+  "accuracy": 0.9328,
+  "test_samples": 1800,
+  "feature_importances": {
+    "laser_bias_current_ma": 0.2238,
+    "total_loss_db": 0.1683,
+    "temperature_c": 0.1445,
+    "rx_power_dbm": 0.1285,
+    "optical_margin_db": 0.123,
+    "splitters_ratio": 0.072,
+    "voltage_v": 0.067,
+    "loss_per_km": 0.0434,
+    "fiber_length_km": 0.0294
+  }
+}
