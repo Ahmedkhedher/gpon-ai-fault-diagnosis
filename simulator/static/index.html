@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPON AI Fault Diagnosis — Showcase Command Center</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1525;
+      --panel-2: #131c31;
+      --border: #1e2a45;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #0f1b33 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 21, 37, 0.9);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #050912;
+      font-size: 16px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .pill.live { border-color: rgba(16, 185, 129, 0.4); color: var(--green); }
+    .pill.live .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: var(--sans);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    button.success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    /* Demo Banner */
+    #demo-banner {
+      display: none;
+      margin: 14px 24px 0;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(2, 132, 199, 0.2), rgba(79, 70, 229, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    #demo-banner.active { display: block; }
+
+    .demo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .demo-step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .demo-title { font-size: 16px; font-weight: 700; }
+    .demo-narration { font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+
+    .demo-progress-track {
+      margin-top: 10px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .demo-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Main Grid */
+    main {
+      padding: 16px 24px 28px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    /* ONT Tabs */
+    .ont-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ont-tab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .ont-tab.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      color: #fff;
+    }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-NORMAL { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .status-WARNING { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .status-CRITICAL { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    /* Topology */
+    .topology-wrap {
+      background: #080d19;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    svg#topology-svg {
+      width: 100%;
+      height: 235px;
+      display: block;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* AI Panel */
+    .ai-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .ai-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .sev-NORMAL { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .sev-WARNING { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .sev-CRITICAL { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5); }
+
+    .confidence-box { text-align: right; }
+    .confidence-num { font-family: var(--mono); font-size: 24px; font-weight: 800; color: var(--accent); }
+    .confidence-lbl { font-size: 11px; color: var(--muted); }
+
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .mini-panel {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    .mini-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .bar-row { margin-bottom: 7px; }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .rca-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .rca-box strong { color: var(--accent); }
+    .rca-divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+    /* Charts */
+    canvas.chart-canvas {
+      width: 100%;
+      height: 205px;
+      background: #080d19;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+
+    /* Controls & Events */
+    .bottom-span { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .control-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .event-list {
+      max-height: 165px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .event-item {
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+      display: flex;
+      gap: 8px;
+    }
+
+    .event-item.lvl-WARNING { border-left-color: var(--amber); }
+    .event-item.lvl-CRITICAL { border-left-color: var(--red); }
+    .event-item.lvl-NORMAL { border-left-color: var(--green); }
+    .event-time { color: var(--muted); flex-shrink: 0; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      place-items: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 640px;
+      width: 100%;
+      padding: 20px 22px;
+    }
+
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+      .bottom-span { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">AI</div>
+    <div>
+      <h1>GPON Optical Network AI Command Center</h1>
+      <div class="brand-sub">
+        <span class="pill live"><span class="dot"></span> LIVE TELEMETRY</span>
+        <span class="pill">ITU-T G.984 Class B+</span>
+        <span class="pill" id="model-acc-pill">AI Ensemble (RF+HGB+MLP) · 93.4%</span>
+        <span class="pill">IsolationForest Zero-Day</span>
+      </div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="primary" id="btn-demo" onclick="toggleDemo()">▶ Run Keynote Demo (50s)</button>
+    <button class="success" onclick="injectFault('ALL', 'restore')">↺ Restore All</button>
+    <button onclick="openModelModal()">🧠 Model Insights</button>
+    <a href="/presentation" target="_blank" style="text-decoration:none;"><button>📊 Slides</button></a>
+  </div>
+</header>
+
+<section id="demo-banner">
+  <div class="demo-top">
+    <div>
+      <div class="demo-step-tag" id="demo-step-tag">KEYNOTE DEMO · STEP 1 / 7</div>
+      <div class="demo-title" id="demo-title">Initializing...</div>
+    </div>
+    <div class="pill" id="demo-timer">0s</div>
+  </div>
+  <div class="demo-narration" id="demo-narration"></div>
+  <div class="demo-progress-track">
+    <div class="demo-progress-fill" id="demo-progress"></div>
+  </div>
+</section>
+
+<main>
+  <!-- Left Column: Topology + KPIs + Time Series -->
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">Live GPON ODN Topology &amp; Fleet Status</div>
+      <div class="ont-tabs" id="ont-tabs"></div>
+    </div>
+
+    <div class="topology-wrap">
+      <svg id="topology-svg" viewBox="0 0 700 235">
+        <!-- Feeder Fiber -->
+        <line x1="85" y1="118" x2="235" y2="118" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+        <text x="160" y="106" fill="#8b9bb4" font-size="11" text-anchor="middle">1490nm DS / 1310nm US</text>
+
+        <!-- Drop Fibers -->
+        <path id="path-ONT_01" d="M 275 118 C 350 118, 360 45, 450 45 L 580 45" fill="none" stroke="#10b981" stroke-width="3.5" />
+        <path id="path-ONT_02" d="M 275 118 L 580 118" fill="none" stroke="#10b981" stroke-width="3.5" />
+        <path id="path-ONT_03" d="M 275 118 C 350 118, 360 190, 450 190 L 580 190" fill="none" stroke="#10b981" stroke-width="3.5" />
+
+        <!-- OLT Node -->
+        <rect x="18" y="88" width="70" height="60" rx="10" fill="#131c31" stroke="#38bdf8" stroke-width="2" />
+        <text x="53" y="114" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">OLT</text>
+        <text x="53" y="131" fill="#8b9bb4" font-size="10" text-anchor="middle">+3.0 dBm</text>
+
+        <!-- 1:32 Splitter -->
+        <polygon points="235,88 282,118 235,148" fill="#131c31" stroke="#818cf8" stroke-width="2" />
+        <text x="252" y="122" fill="#e6edf7" font-size="10" font-weight="700" text-anchor="middle">1:32</text>
+
+        <!-- ONT Nodes -->
+        <g class="ont-node" onclick="selectONT('ONT_01')" style="cursor:pointer">
+          <rect id="node-ONT_01" x="575" y="20" width="112" height="50" rx="10" fill="#131c31" stroke="#10b981" stroke-width="2" />
+          <text x="631" y="41" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">ONT_01 (5.0 km)</text>
+          <text id="sub-ONT_01" x="631" y="57" fill="#8b9bb4" font-size="10" text-anchor="middle">Residential</text>
+        </g>
+
+        <g class="ont-node" onclick="selectONT('ONT_02')" style="cursor:pointer">
+          <rect id="node-ONT_02" x="575" y="93" width="112" height="50" rx="10" fill="#131c31" stroke="#10b981" stroke-width="2" />
+          <text x="631" y="114" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">ONT_02 (8.5 km)</text>
+          <text id="sub-ONT_02" x="631" y="130" fill="#8b9bb4" font-size="10" text-anchor="middle">Business</text>
+        </g>
+
+        <g class="ont-node" onclick="selectONT('ONT_03')" style="cursor:pointer">
+          <rect id="node-ONT_03" x="575" y="165" width="112" height="50" rx="10" fill="#131c31" stroke="#10b981" stroke-width="2" />
+          <text x="631" y="186" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">ONT_03 (14.2 km)</text>
+          <text id="sub-ONT_03" x="631" y="202" fill="#8b9bb4" font-size="10" text-anchor="middle">Rural Edge</text>
+        </g>
+
+        <!-- Fault Pinpoint Markers -->
+        <g id="pin-ONT_01" style="display:none"><circle cx="490" cy="45" r="9" fill="#ef4444" /><text x="490" y="49" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">!</text></g>
+        <g id="pin-ONT_02" style="display:none"><circle cx="460" cy="118" r="9" fill="#ef4444" /><text x="460" y="122" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">!</text></g>
+        <g id="pin-ONT_03" style="display:none"><circle cx="475" cy="190" r="9" fill="#ef4444" /><text x="475" y="194" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">!</text></g>
+      </svg>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Rx Power</div><div class="kpi-val" id="kpi-rx">-- dBm</div></div>
+      <div class="kpi"><div class="kpi-label">Optical Margin</div><div class="kpi-val" id="kpi-margin">-- dB</div></div>
+      <div class="kpi"><div class="kpi-label">Transceiver Temp</div><div class="kpi-val" id="kpi-temp">-- °C</div></div>
+      <div class="kpi"><div class="kpi-label">Laser Bias</div><div class="kpi-val" id="kpi-bias">-- mA</div></div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <div class="card-header" style="margin-bottom: 6px;">
+        <div class="card-title">Real-Time Optical Power &amp; Margin Trend (<span id="trend-ont-lbl">ONT_01</span>)</div>
+      </div>
+      <canvas id="trend-canvas" class="chart-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Right Column: AI Diagnosis + XAI + OTDR -->
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">Autonomous AI Diagnostic &amp; XAI Engine</div>
+      <span class="pill" id="ai-ont-pill">Inspecting: ONT_01</span>
+    </div>
+
+    <div class="ai-hero">
+      <div>
+        <div style="font-size: 11px; color: var(--muted); margin-bottom: 5px;">ENSEMBLE ML CLASSIFICATION</div>
+        <span class="ai-badge sev-NORMAL" id="ai-pred-badge">Healthy</span>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="pill" id="ai-anomaly-pill">Zero-Day Anomaly: 0.0%</span>
+          <span class="pill" id="ai-health-pill">Health Index: 100/100</span>
+        </div>
+      </div>
+      <div class="confidence-box">
+        <div class="confidence-num" id="ai-conf">99.0%</div>
+        <div class="confidence-lbl">Ensemble Confidence</div>
+      </div>
+    </div>
+
+    <div class="mini-panel" style="margin-bottom:12px;">
+      <div class="mini-title">Multi-Model AI Consensus (Random Forest · HistGB · Neural Net MLP)</div>
+      <div id="model-votes-row" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;"></div>
+    </div>
+
+    <div class="sub-grid">
+      <div class="mini-panel">
+        <div class="mini-title">Class Probability Distribution</div>
+        <div id="prob-bars"></div>
+      </div>
+      <div class="mini-panel">
+        <div class="mini-title">Explainable AI (Top Feature Drivers)</div>
+        <div id="xai-bars"></div>
+      </div>
+    </div>
+
+    <div class="rca-box" style="border-color: rgba(129, 140, 248, 0.4);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:#a5b4fc;">🦙 Llama 3.2 AI Copilot</span>
+          <span class="pill" id="llama-source-pill">Standby</span>
+        </div>
+        <button style="padding:4px 10px; font-size:11px;" onclick="askLlamaNow()">🦙 Explain Now</button>
+      </div>
+      <div><strong>What Is Happening:</strong> <span id="llama-what">Waiting for telemetry...</span></div>
+      <div class="rca-divider"></div>
+      <div><strong>Why (Explanation):</strong> <span id="ai-rca">Waiting for telemetry...</span></div>
+      <div class="rca-divider"></div>
+      <div><strong>Recommended Action:</strong> <span id="ai-action">Monitoring active.</span></div>
+      <div class="rca-divider"></div>
+      <div><strong>Predictive Forecast:</strong> <span id="ai-forecast">Analyzing rolling telemetry...</span></div>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <div class="card-header" style="margin-bottom: 6px;">
+        <div class="card-title">Auto-Triggered OTDR Backscatter Trace</div>
+        <span class="pill" id="otdr-pinpoint-pill">Nominal Link</span>
+      </div>
+      <canvas id="otdr-canvas" class="chart-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Bottom Row: Live Fault Console + Event Log -->
+  <section class="bottom-span">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Live Fault Injection Console (Interactive Q&amp;A)</div>
+      </div>
+      <div class="control-row">
+        <label for="target-select" style="font-size:12px; color:var(--muted);">Target:</label>
+        <select id="target-select">
+          <option value="ONT_01">ONT_01 (Residential · 5.0 km)</option>
+          <option value="ONT_02">ONT_02 (Business · 8.5 km)</option>
+          <option value="ONT_03">ONT_03 (Rural · 14.2 km)</option>
+          <option value="ALL">ALL (Broadcast Feeder)</option>
+        </select>
+        <button class="success" onclick="injectSelected('restore')">✓ Restore Healthy</button>
+      </div>
+      <div class="control-row">
+        <button onclick="injectSelected('bend', {loss: 8.5})">〰 Fiber Bend (+8.5 dB)</button>
+        <button onclick="injectSelected('dirty_connector', {loss: 3.8})">✦ Dirty Connector (+3.8 dB)</button>
+        <button class="danger" onclick="injectSelected('cut')">✂ Fiber Cut (LOS)</button>
+        <button onclick="injectSelected('laser_aging', {bias_delta: 14.0, tx_drop: 3.5})">⚡ Laser Aging</button>
+        <button onclick="injectSelected('thermal_stress', {temp_delta: 32.0})">🔥 Thermal Stress (+32°C)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Real-Time AI &amp; Network Event Timeline</div>
+      </div>
+      <div class="event-list" id="event-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Model Insights Modal -->
+<div class="modal-backdrop" id="model-modal" onclick="if(event.target===this) closeModelModal()">
+  <div class="modal" style="max-width: 720px; max-height: 90vh; overflow-y: auto;">
+    <div class="card-header">
+      <div class="card-title">Dual-Stage AI Architecture &amp; Benchmark</div>
+      <button onclick="closeModelModal()">✕ Close</button>
+    </div>
+    <p style="font-size:13px; color:#cbd5e1; margin-bottom:12px; line-height:1.5;">
+      <strong>Stage 1 (Unsupervised):</strong> <code>IsolationForest</code> trained on healthy baseline for zero-day anomaly scoring.<br/>
+      <strong>Stage 2 (Supervised):</strong> Soft-Voting Ensemble (<code>RandomForest</code> + <code>HistGradientBoosting</code> + <code>MLP Neural Net</code>) on 12 physics-engineered features.
+    </p>
+    <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:14px;">
+      <div class="kpi"><div class="kpi-label">Ensemble Accuracy</div><div class="kpi-val" id="m-acc">93.39%</div></div>
+      <div class="kpi"><div class="kpi-label">Ensemble Macro-F1</div><div class="kpi-val" id="m-f1">93.34%</div></div>
+      <div class="kpi"><div class="kpi-label">Zero-Day Detector</div><div class="kpi-val" id="m-iso">88.33%</div></div>
+    </div>
+    <div class="mini-panel" style="margin-bottom:12px;">
+      <div class="mini-title">Model Benchmark Comparison (1,800 Test Samples)</div>
+      <div id="benchmark-table" style="font-family:var(--mono); font-size:12px;"></div>
+    </div>
+    <div class="mini-panel">
+      <div class="mini-title">Global Feature Importances (12 Physics-Engineered Features)</div>
+      <div id="global-imp-bars"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let selectedONT = "ONT_01";
+  let latestSnapshot = null;
+  let modelMetadata = null;
+  const historyByONT = { ONT_01: [], ONT_02: [], ONT_03: [] };
+  const MAX_HISTORY = 35;
+
+  async function init() {
+    const res = await fetch("/api/state");
+    const data = await res.json();
+    modelMetadata = data.model_metadata;
+    if (modelMetadata && modelMetadata.accuracy) {
+      const pct = (modelMetadata.accuracy * 100).toFixed(2) + "%";
+      document.getElementById("model-acc-pill").textContent = `AI Ensemble (RF+HGB+MLP) · ${pct}`;
+      document.getElementById("m-acc").textContent = pct;
+      if (modelMetadata.macro_f1) document.getElementById("m-f1").textContent = (modelMetadata.macro_f1 * 100).toFixed(2) + "%";
+      if (modelMetadata.anomaly_accuracy) document.getElementById("m-iso").textContent = (modelMetadata.anomaly_accuracy * 100).toFixed(2) + "%";
+    }
+    if (data.snapshot) applySnapshot(data.snapshot);
+    connectWS();
+  }
+
+  function connectWS() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "tick") applySnapshot(msg);
+    };
+    ws.onclose = () => setTimeout(connectWS, 1500);
+  }
+
+  function selectONT(ontId) {
+    selectedONT = ontId;
+    document.getElementById("target-select").value = ontId;
+    if (latestSnapshot) renderUI(latestSnapshot);
+  }
+
+  function applySnapshot(snap) {
+    latestSnapshot = snap;
+    for (const [ontId, item] of Object.entries(snap.onts || {})) {
+      if (!historyByONT[ontId]) historyByONT[ontId] = [];
+      historyByONT[ontId].push({
+        rx: item.telemetry.rx_power_dbm,
+        margin: item.telemetry.optical_margin_db
+      });
+      if (historyByONT[ontId].length > MAX_HISTORY) historyByONT[ontId].shift();
+    }
+    renderUI(snap);
+  }
+
+  function sevColor(sev) {
+    if (sev === "CRITICAL") return "#ef4444";
+    if (sev === "WARNING") return "#f59e0b";
+    return "#10b981";
+  }
+
+  function renderUI(snap) {
+    const onts = snap.onts || {};
+    const tabsEl = document.getElementById("ont-tabs");
+    tabsEl.innerHTML = "";
+
+    for (const [ontId, item] of Object.entries(onts)) {
+      const sev = item.ai_report.severity;
+      const col = sevColor(sev);
+      const tab = document.createElement("div");
+      tab.className = "ont-tab" + (ontId === selectedONT ? " selected" : "");
+      tab.onclick = () => selectONT(ontId);
+      tab.innerHTML = `<span class="status-dot status-${sev}"></span>${ontId}`;
+      tabsEl.appendChild(tab);
+
+      // Update SVG topology
+      const pathEl = document.getElementById(`path-${ontId}`);
+      const nodeEl = document.getElementById(`node-${ontId}`);
+      const subEl = document.getElementById(`sub-${ontId}`);
+      const pinEl = document.getElementById(`pin-${ontId}`);
+      if (pathEl) pathEl.setAttribute("stroke", col);
+      if (nodeEl) {
+        nodeEl.setAttribute("stroke", col);
+        nodeEl.setAttribute("stroke-width", ontId === selectedONT ? "3.5" : "2");
+      }
+      if (subEl) subEl.textContent = `${item.ai_report.predicted_fault} (${item.telemetry.rx_power_dbm.toFixed(1)} dBm)`;
+      if (pinEl) pinEl.style.display = sev === "NORMAL" ? "none" : "block";
+    }
+
+    // Demo Banner
+    const demo = snap.demo || {};
+    const banner = document.getElementById("demo-banner");
+    const btnDemo = document.getElementById("btn-demo");
+    if (demo.active) {
+      banner.classList.add("active");
+      btnDemo.textContent = "■ Stop & Restore";
+      btnDemo.className = "danger";
+      document.getElementById("demo-step-tag").textContent = `KEYNOTE DEMO · STEP ${demo.step} / ${demo.total_steps}`;
+      document.getElementById("demo-title").textContent = demo.title;
+      document.getElementById("demo-narration").textContent = demo.narration;
+      document.getElementById("demo-timer").textContent = `${demo.remaining_s}s`;
+      document.getElementById("demo-progress").style.width = `${(demo.step / demo.total_steps) * 100}%`;
+    } else {
+      banner.classList.remove("active");
+      btnDemo.textContent = "▶ Run Keynote Demo (50s)";
+      btnDemo.className = "primary";
+    }
+
+    // Selected ONT Details
+    const cur = onts[selectedONT];
+    if (!cur) return;
+    const t = cur.telemetry;
+    const ai = cur.ai_report;
+
+    document.getElementById("ai-ont-pill").textContent = `Inspecting: ${selectedONT}`;
+    document.getElementById("trend-ont-lbl").textContent = selectedONT;
+    document.getElementById("kpi-rx").textContent = `${t.rx_power_dbm.toFixed(2)} dBm`;
+    document.getElementById("kpi-margin").textContent = `${t.optical_margin_db.toFixed(2)} dB`;
+    document.getElementById("kpi-temp").textContent = `${t.temperature_c.toFixed(1)} °C`;
+    document.getElementById("kpi-bias").textContent = `${t.laser_bias_current_ma.toFixed(1)} mA`;
+
+    const badge = document.getElementById("ai-pred-badge");
+    badge.textContent = ai.predicted_fault.replace("_", " ");
+    badge.className = `ai-badge sev-${ai.severity}`;
+    document.getElementById("ai-conf").textContent = `${ai.confidence_pct.toFixed(1)}%`;
+
+    // Llama 3.2 Explanation Layer
+    const llama = cur.llama_explanation || {};
+    const llamaPill = document.getElementById("llama-source-pill");
+    const srcText = llama.pending ? "Llama 3.2 Thinking..." : (llama.source || "Llama 3.2");
+    llamaPill.textContent = srcText;
+    llamaPill.style.color = srcText.includes("Live") ? "#34d399" : (llama.pending ? "#fbbf24" : "#a5b4fc");
+    document.getElementById("llama-what").textContent = llama.what_is_happening || `${selectedONT} is ${ai.predicted_fault}.`;
+    document.getElementById("ai-rca").textContent = llama.explanation || ai.root_cause;
+    document.getElementById("ai-action").textContent = llama.recommended_action || ai.recommended_action;
+
+    // Anomaly & Health Index Pills
+    const anomPill = document.getElementById("ai-anomaly-pill");
+    const anomScore = ai.anomaly_score_pct ?? 0;
+    anomPill.textContent = `Zero-Day Anomaly: ${anomScore.toFixed(1)}%${ai.is_anomaly ? " (FLAGGED)" : ""}`;
+    anomPill.style.color = ai.is_anomaly ? "#f87171" : "#34d399";
+    anomPill.style.borderColor = ai.is_anomaly ? "rgba(239,68,68,0.5)" : "rgba(16,185,129,0.4)";
+
+    const health = ai.health || { health_index: 100, trend: "Stable", forecast: "" };
+    const healthPill = document.getElementById("ai-health-pill");
+    healthPill.textContent = `Health: ${health.health_index}/100 (${health.trend})`;
+    healthPill.style.color = health.health_index >= 75 ? "#34d399" : (health.health_index >= 45 ? "#fbbf24" : "#f87171");
+    document.getElementById("ai-forecast").textContent = health.forecast || "Stable.";
+
+    // Multi-Model Consensus Votes
+    const votesEl = document.getElementById("model-votes-row");
+    votesEl.innerHTML = (ai.model_votes || []).map(v => `
+      <div style="background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:7px 9px;">
+        <div style="font-size:10px; color:var(--muted);">${v.model}</div>
+        <div style="font-size:12px; font-weight:700; margin-top:2px; color:${v.prediction===ai.predicted_fault ? '#38bdf8' : '#fbbf24'}">${v.prediction.replace("_"," ")}</div>
+        <div style="font-size:10px; font-family:var(--mono); color:var(--muted);">${v.confidence_pct.toFixed(1)}%</div>
+      </div>
+    `).join("");
+
+    // Probabilities
+    const probEl = document.getElementById("prob-bars");
+    probEl.innerHTML = Object.entries(ai.probabilities || {}).map(([cls, pct]) => `
+      <div class="bar-row">
+        <div class="bar-top"><span>${cls}</span><span style="font-family:var(--mono)">${pct.toFixed(1)}%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${cls===ai.predicted_fault ? sevColor(ai.severity) : '#475569'}"></div></div>
+      </div>
+    `).join("");
+
+    // XAI Attributions
+    const xaiEl = document.getElementById("xai-bars");
+    xaiEl.innerHTML = (ai.explanations || []).slice(0, 4).map(x => `
+      <div class="bar-row">
+        <div class="bar-top"><span>${x.label}</span><span style="font-family:var(--mono)">${x.delta_text}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(6, x.impact_score)}%; background:#818cf8"></div></div>
+      </div>
+    `).join("");
+
+    // OTDR Pill
+    const otdrScan = ai.otdr_scan;
+    const otdrPill = document.getElementById("otdr-pinpoint-pill");
+    if (otdrScan && otdrScan.pinpoint_km != null) {
+      otdrPill.textContent = `⚡ Fault Pinpointed @ ${otdrScan.pinpoint_km.toFixed(2)} km`;
+      otdrPill.style.color = "#f87171";
+      otdrPill.style.borderColor = "rgba(239,68,68,0.5)";
+    } else {
+      otdrPill.textContent = `Nominal Link (${t.fiber_length_km} km)`;
+      otdrPill.style.color = "#34d399";
+      otdrPill.style.borderColor = "rgba(16,185,129,0.4)";
+    }
+
+    drawTrendChart(historyByONT[selectedONT] || []);
+    if (otdrScan) drawOTDRChart(otdrScan);
+
+    // Event Log
+    const evEl = document.getElementById("event-list");
+    evEl.innerHTML = (snap.events || []).map(e => `
+      <div class="event-item lvl-${e.level}">
+        <span class="event-time">${e.time}</span>
+        <span><strong>[${e.source}]</strong> ${e.message}</span>
+      </div>
+    `).join("");
+  }
+
+  function drawTrendChart(points) {
+    const canvas = document.getElementById("trend-canvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width = canvas.clientWidth * devicePixelRatio;
+    const h = canvas.height = canvas.clientHeight * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    ctx.clearRect(0, 0, cw, ch);
+
+    // Grid
+    ctx.strokeStyle = "#1e2a45";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (ch / 4) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+    }
+    if (points.length < 2) return;
+
+    const minY = -60, maxY = 5;
+    const mapY = v => ch - 18 - ((Math.max(minY, Math.min(maxY, v)) - minY) / (maxY - minY)) * (ch - 32);
+
+    // Threshold line (-28 dBm)
+    const sensY = mapY(-28);
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
+    ctx.beginPath(); ctx.moveTo(0, sensY); ctx.lineTo(cw, sensY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#f87171"; ctx.font = "10px monospace";
+    ctx.fillText("LOS -28 dBm", 8, sensY - 4);
+
+    // Rx Power line
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    points.forEach((p, i) => {
+      const x = (i / (MAX_HISTORY - 1)) * (cw - 20) + 10;
+      const y = mapY(p.rx);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawOTDRChart(scan) {
+    const canvas = document.getElementById("otdr-canvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width = canvas.clientWidth * devicePixelRatio;
+    const h = canvas.height = canvas.clientHeight * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    ctx.clearRect(0, 0, cw, ch);
+
+    const dists = scan.distances_km || [];
+    const pwrs = scan.powers_dbm || [];
+    if (dists.length < 2) return;
+
+    const maxD = dists[dists.length - 1] || 15;
+    const minP = -20, maxP = 6;
+    const mapX = d => 36 + (d / maxD) * (cw - 52);
+    const mapY = p => ch - 22 - ((Math.max(minP, Math.min(maxP, p)) - minP) / (maxP - minP)) * (ch - 38);
+
+    // Grid
+    ctx.strokeStyle = "#1e2a45";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (ch / 4) * i;
+      ctx.beginPath(); ctx.moveTo(36, y); ctx.lineTo(cw - 12, y); ctx.stroke();
+    }
+
+    // Trace
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < dists.length; i++) {
+      const x = mapX(dists[i]), y = mapY(pwrs[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Pinpoint Marker
+    if (scan.pinpoint_km != null) {
+      const px = mapX(scan.pinpoint_km);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(px, 10); ctx.lineTo(px, ch - 22); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(`FAULT @ ${scan.pinpoint_km.toFixed(2)} km`, Math.min(px + 6, cw - 125), 22);
+    }
+
+    // Axis Labels
+    ctx.fillStyle = "#8b9bb4";
+    ctx.font = "10px monospace";
+    ctx.fillText("0 km", 36, ch - 6);
+    ctx.fillText(`${maxD.toFixed(1)} km`, cw - 52, ch - 6);
+  }
+
+  async function injectFault(target, command, extra = {}) {
+    await fetch("/api/fault", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target, command, ...extra })
+    });
+  }
+
+  function injectSelected(command, extra = {}) {
+    const target = document.getElementById("target-select").value;
+    injectFault(target, command, extra);
+  }
+
+  async function toggleDemo() {
+    const active = latestSnapshot && latestSnapshot.demo && latestSnapshot.demo.active;
+    await fetch(active ? "/api/demo/stop" : "/api/demo/start", { method: "POST" });
+  }
+
+  async function askLlamaNow() {
+    document.getElementById("llama-source-pill").textContent = "Llama 3.2 Thinking...";
+    await fetch(`/api/explain/${selectedONT}`, { method: "POST" });
+  }
+
+  function openModelModal() {
+    const modal = document.getElementById("model-modal");
+    modal.classList.add("open");
+    const benchEl = document.getElementById("benchmark-table");
+    const bench = (modelMetadata && modelMetadata.model_comparison) || [];
+    benchEl.innerHTML = bench.map(b => `
+      <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border);">
+        <span>${b.model}</span>
+        <span>Acc: <strong>${(b.accuracy*100).toFixed(2)}%</strong> · F1: ${(b.macro_f1*100).toFixed(2)}%</span>
+      </div>
+    `).join("");
+    const barsEl = document.getElementById("global-imp-bars");
+    const imps = (modelMetadata && modelMetadata.feature_importances) || {};
+    barsEl.innerHTML = Object.entries(imps).map(([feat, imp]) => {
+      const pct = (imp * 100).toFixed(1);
+      return `
+        <div class="bar-row">
+          <div class="bar-top"><span>${feat}</span><span style="font-family:var(--mono)">${pct}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, imp * 380)}%; background:#38bdf8"></div></div>
+        </div>`;
+    }).join("");
+  }
+
+  function closeModelModal() {
+    document.getElementById("model-modal").classList.remove("open");
+  }
+
+  init();
+</script>
+</body>
+</html>

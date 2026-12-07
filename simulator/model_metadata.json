@@ -1,6 +1,12 @@
 {
-  "model_type": "RandomForestClassifier",
-  "n_estimators": 150,
+  "model_type": "Soft-Voting AI Ensemble (RF + HistGB + Neural Net MLP)",
+  "estimators": [
+    "RandomForest(200)",
+    "HistGradientBoosting(200)",
+    "MLP(64,32)"
+  ],
+  "anomaly_detector": "IsolationForest (Unsupervised, Healthy-Baseline)",
+  "anomaly_accuracy": 0.8833,
   "features": [
     "fiber_length_km",
     "splitters_ratio",
@@ -10,7 +16,10 @@
     "temperature_c",
     "voltage_v",
     "laser_bias_current_ma",
-    "loss_per_km"
+    "loss_per_km",
+    "excess_loss_db",
+    "rx_tx_discrepancy_db",
+    "bias_temp_ratio"
   ],
   "classes": [
     "Dirty_Connector",
@@ -20,17 +29,108 @@
     "Laser_Aging",
     "Thermal_Stress"
   ],
-  "accuracy": 0.9328,
+  "accuracy": 0.9339,
+  "macro_f1": 0.9334,
   "test_samples": 1800,
+  "dataset_samples": 9000,
+  "model_comparison": [
+    {
+      "model": "Random Forest",
+      "accuracy": 0.935,
+      "macro_f1": 0.9342,
+      "train_time_s": 4.0
+    },
+    {
+      "model": "HistGradientBoosting",
+      "accuracy": 0.93,
+      "macro_f1": 0.9298,
+      "train_time_s": 10.6
+    },
+    {
+      "model": "Neural Network (MLP)",
+      "accuracy": 0.9344,
+      "macro_f1": 0.9338,
+      "train_time_s": 16.44
+    },
+    {
+      "model": "Soft-Voting AI Ensemble",
+      "accuracy": 0.9339,
+      "macro_f1": 0.9334,
+      "train_time_s": 31.64
+    }
+  ],
+  "confusion_matrix": {
+    "labels": [
+      "Dirty_Connector",
+      "Fiber_Bend",
+      "Fiber_Cut",
+      "Healthy",
+      "Laser_Aging",
+      "Thermal_Stress"
+    ],
+    "matrix": [
+      [
+        265,
+        35,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        84,
+        216,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        300,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        300,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        300,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        300
+      ]
+    ]
+  },
   "feature_importances": {
-    "laser_bias_current_ma": 0.2238,
-    "total_loss_db": 0.1683,
-    "temperature_c": 0.1445,
-    "rx_power_dbm": 0.1285,
-    "optical_margin_db": 0.123,
-    "splitters_ratio": 0.072,
-    "voltage_v": 0.067,
-    "loss_per_km": 0.0434,
-    "fiber_length_km": 0.0294
+    "excess_loss_db": 0.2294,
+    "laser_bias_current_ma": 0.1209,
+    "temperature_c": 0.1164,
+    "bias_temp_ratio": 0.1053,
+    "rx_tx_discrepancy_db": 0.1015,
+    "total_loss_db": 0.0923,
+    "optical_margin_db": 0.0795,
+    "rx_power_dbm": 0.0789,
+    "voltage_v": 0.0337,
+    "loss_per_km": 0.0162,
+    "splitters_ratio": 0.0149,
+    "fiber_length_km": 0.0109
   }
 }

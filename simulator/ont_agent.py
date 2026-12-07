@@ -19,7 +19,8 @@ class ONT_agent:
         number_of_connectors: int = 2,
         number_of_splices: int = 1,
         broker: str = "broker.emqx.io",
-        port: int = 1883
+        port: int = 1883,
+        use_mqtt: bool = True
     ):
         self.ont_id = ont_id
         self.fiber_length = fiber_length
@@ -29,6 +30,7 @@ class ONT_agent:
 
         self.broker = broker
         self.port = port
+        self.use_mqtt = use_mqtt
         self.telemetry_topic = f"gpon/ont/{ont_id}/telemetry"
         self.command_topic = f"gpon/ont/{ont_id}/command"
         self.broadcast_topic = "gpon/broadcast/command"
@@ -37,18 +39,22 @@ class ONT_agent:
         self.fault_loss = 0.0           # Additional optical loss in dB
         self.is_cut = False             # Complete fiber break flag
         self.active_fault = "None"      # Human-readable fault label
+        self.fault_type = "Healthy"     # Canonical fault type key
+        self.fault_location_km = None   # Physical distance of fault (km)
         self.laser_bias_delta = 0.0     # Laser aging bias current offset (mA)
         self.temp_delta = 0.0           # Thermal stress offset (°C)
         self.olt_tx_offset = 0.0        # OLT TX power degradation offset (dB)
 
         # ── MQTT Client Setup (Paho v2) ───────────────────────────────────────
-        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-        self.client.on_connect = self.on_connect
-        self.client.on_message = self.on_message
+        self.client = None
+        if self.use_mqtt:
+            self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+            self.client.on_connect = self.on_connect
+            self.client.on_message = self.on_message
 
-        print(f"[{self.ont_id}] Connecting to MQTT broker {self.broker}:{self.port}...")
-        self.client.connect(self.broker, self.port, keepalive=60)
-        self.client.loop_start()
+            print(f"[{self.ont_id}] Connecting to MQTT broker {self.broker}:{self.port}...")
+            self.client.connect(self.broker, self.port, keepalive=60)
+            self.client.loop_start()
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
         if reason_code == 0:
@@ -63,62 +69,90 @@ class ONT_agent:
         """Processes remote fault injection commands."""
         try:
             payload = json.loads(msg.payload.decode())
-            target = payload.get("target", self.ont_id)
-
-            # Ignore command if targeted at another specific ONT
-            if target not in (self.ont_id, "ALL", "all"):
-                return
-
-            cmd = payload.get("command", "").lower()
-
-            if cmd == "bend":
-                loss_added = float(payload.get("loss", 6.0))
-                self.fault_loss = loss_added
-                self.is_cut = False
-                self.active_fault = f"Fiber bend (+{loss_added:.1f} dB)"
-                print(f"\n>>> [{self.ont_id}] [FAULT] Macro-bend applied (+{loss_added:.1f} dB loss)\n")
-
-            elif cmd == "cut":
-                self.is_cut = True
-                self.active_fault = "Fiber cut (total loss)"
-                print(f"\n>>> [{self.ont_id}] [FAULT] Physical fiber cut! Blackout.\n")
-
-            elif cmd in ("dirty_connector", "dirty"):
-                dirt_loss = float(payload.get("loss", 3.8))
-                self.fault_loss = dirt_loss
-                self.is_cut = False
-                self.active_fault = f"Dirty connector (+{dirt_loss:.1f} dB)"
-                print(f"\n>>> [{self.ont_id}] [FAULT] Connector contamination (+{dirt_loss:.1f} dB loss)\n")
-
-            elif cmd in ("laser_aging", "aging"):
-                self.laser_bias_delta = float(payload.get("bias_delta", 12.0))
-                self.olt_tx_offset = -float(payload.get("tx_drop", 3.0))
-                self.fault_loss = 0.0
-                self.is_cut = False
-                self.active_fault = "Laser aging (high bias current)"
-                print(f"\n>>> [{self.ont_id}] [FAULT] Laser diode degradation injected\n")
-
-            elif cmd in ("thermal_stress", "thermal"):
-                self.temp_delta = float(payload.get("temp_delta", 28.0))
-                self.fault_loss = 1.2
-                self.is_cut = False
-                self.active_fault = "Transceiver thermal stress"
-                print(f"\n>>> [{self.ont_id}] [FAULT] High temperature thermal stress (+{self.temp_delta}°C)\n")
-
-            elif cmd == "restore":
-                self.fault_loss = 0.0
-                self.is_cut = False
-                self.laser_bias_delta = 0.0
-                self.temp_delta = 0.0
-                self.olt_tx_offset = 0.0
-                self.active_fault = "None"
-                print(f"\n>>> [{self.ont_id}] [RESTORED] Baseline optical health restored.\n")
-
-            else:
-                print(f"[{self.ont_id}] Unrecognized command: '{cmd}'")
-
+            self.apply_command(payload)
         except Exception as e:
             print(f"[{self.ont_id}] Failed to parse command message: {e}")
+
+    def apply_command(self, payload: dict):
+        """Applies a fault injection or restore command directly to this ONT."""
+        target = payload.get("target", self.ont_id)
+
+        # Ignore command if targeted at another specific ONT
+        if target not in (self.ont_id, "ALL", "all"):
+            return
+
+        cmd = payload.get("command", "").lower()
+
+        if cmd == "bend":
+            loss_added = float(payload.get("loss", 6.0))
+            self.fault_loss = loss_added
+            self.is_cut = False
+            self.laser_bias_delta = 0.0
+            self.temp_delta = 0.0
+            self.olt_tx_offset = 0.0
+            self.fault_type = "Fiber_Bend"
+            self.fault_location_km = float(payload.get("location_km", round(self.fiber_length * 0.62, 2)))
+            self.active_fault = f"Fiber bend (+{loss_added:.1f} dB)"
+            print(f"\n>>> [{self.ont_id}] [FAULT] Macro-bend applied (+{loss_added:.1f} dB loss @ {self.fault_location_km} km)\n")
+
+        elif cmd == "cut":
+            self.is_cut = True
+            self.fault_loss = 0.0
+            self.laser_bias_delta = 0.0
+            self.temp_delta = 0.0
+            self.olt_tx_offset = 0.0
+            self.fault_type = "Fiber_Cut"
+            self.fault_location_km = float(payload.get("location_km", round(self.fiber_length * 0.74, 2)))
+            self.active_fault = "Fiber cut (total loss)"
+            print(f"\n>>> [{self.ont_id}] [FAULT] Physical fiber cut! Blackout @ {self.fault_location_km} km.\n")
+
+        elif cmd in ("dirty_connector", "dirty"):
+            dirt_loss = float(payload.get("loss", 3.8))
+            self.fault_loss = dirt_loss
+            self.is_cut = False
+            self.laser_bias_delta = 0.0
+            self.temp_delta = 0.0
+            self.olt_tx_offset = 0.0
+            self.fault_type = "Dirty_Connector"
+            self.fault_location_km = float(payload.get("location_km", round(self.fiber_length * 0.88, 2)))
+            self.active_fault = f"Dirty connector (+{dirt_loss:.1f} dB)"
+            print(f"\n>>> [{self.ont_id}] [FAULT] Connector contamination (+{dirt_loss:.1f} dB loss @ {self.fault_location_km} km)\n")
+
+        elif cmd in ("laser_aging", "aging"):
+            self.laser_bias_delta = float(payload.get("bias_delta", 12.0))
+            self.olt_tx_offset = -float(payload.get("tx_drop", 3.0))
+            self.fault_loss = 0.0
+            self.temp_delta = 0.0
+            self.is_cut = False
+            self.fault_type = "Laser_Aging"
+            self.fault_location_km = None
+            self.active_fault = "Laser aging (high bias current)"
+            print(f"\n>>> [{self.ont_id}] [FAULT] Laser diode degradation injected\n")
+
+        elif cmd in ("thermal_stress", "thermal"):
+            self.temp_delta = float(payload.get("temp_delta", 28.0))
+            self.fault_loss = 1.2
+            self.laser_bias_delta = 0.0
+            self.olt_tx_offset = 0.0
+            self.is_cut = False
+            self.fault_type = "Thermal_Stress"
+            self.fault_location_km = None
+            self.active_fault = "Transceiver thermal stress"
+            print(f"\n>>> [{self.ont_id}] [FAULT] High temperature thermal stress (+{self.temp_delta}°C)\n")
+
+        elif cmd == "restore":
+            self.fault_loss = 0.0
+            self.is_cut = False
+            self.laser_bias_delta = 0.0
+            self.temp_delta = 0.0
+            self.olt_tx_offset = 0.0
+            self.fault_type = "Healthy"
+            self.fault_location_km = None
+            self.active_fault = "None"
+            print(f"\n>>> [{self.ont_id}] [RESTORED] Baseline optical health restored.\n")
+
+        else:
+            print(f"[{self.ont_id}] Unrecognized command: '{cmd}'")
 
     def get_metrics(self) -> dict:
         """Computes live telemetry with realistic optical noise and SFF-8472 DDM."""
@@ -163,15 +197,19 @@ class ONT_agent:
             "laser_bias_current_ma": ddm["laser_bias_current_ma"],
             "link_status": status_text,
             "severity": severity,
-            "active_fault": self.active_fault
+            "active_fault": self.active_fault,
+            "fault_location_km": self.fault_location_km,
+            "number_of_connectors": self.number_of_connectors,
+            "number_of_splices": self.number_of_splices
         }
         return telemetry
 
     def publish_telemetry(self) -> dict:
-        """Generates and publishes telemetry heartbeat over MQTT."""
+        """Generates and publishes telemetry heartbeat over MQTT (if enabled)."""
         metrics = self.get_metrics()
-        payload = json.dumps(metrics)
-        self.client.publish(self.telemetry_topic, payload, qos=1)
+        if self.client is not None:
+            payload = json.dumps(metrics)
+            self.client.publish(self.telemetry_topic, payload, qos=1)
         return metrics
 
     def run(self, interval: float = 3.0, max_iterations: int | None = None):
@@ -197,9 +235,10 @@ class ONT_agent:
 
     def stop(self):
         """Disconnects cleanly from the MQTT broker."""
-        self.client.loop_stop()
-        self.client.disconnect()
-        print(f"[{self.ont_id}] Disconnected.")
+        if self.client is not None:
+            self.client.loop_stop()
+            self.client.disconnect()
+            print(f"[{self.ont_id}] Disconnected.")
 
 
 if __name__ == "__main__":

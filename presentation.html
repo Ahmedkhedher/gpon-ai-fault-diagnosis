@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPON AI Fault Diagnosis — Showcase Presentation</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --card: #0d1424;
+      --card-2: #121c33;
+      --border: #1f2d4a;
+      --text: #eef3fb;
+      --muted: #8fa3c4;
+      --accent: #38bdf8;
+      --indigo: #818cf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 80% 10%, #0f1f3d 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: var(--sans);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Progress Bar */
+    .progress-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--indigo), var(--green));
+      transition: width 0.3s ease;
+    }
+
+    /* Deck Stage */
+    .stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 48px;
+      overflow: hidden;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1220px;
+      animation: fadeIn 0.28s ease;
+    }
+    .slide.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 46px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-size: 32px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    .lead {
+      font-size: 19px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      max-width: 880px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+
+    .box h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .box p, .box li {
+      font-size: 14.5px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    ul { padding-left: 18px; }
+    li { margin-bottom: 6px; }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--accent);
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+    .pill.green { color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .pill.indigo { color: #a5b4fc; border-color: rgba(129,140,248,0.4); }
+    .pill.amber { color: #fbbf24; border-color: rgba(245,158,11,0.4); }
+
+    .metric-big {
+      font-family: var(--mono);
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 6px 0 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    td.mono { font-family: var(--mono); }
+
+    .bar-row { margin-bottom: 9px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .bar-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--indigo)); }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: rgba(56,189,248,0.12);
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Footer Controls */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 28px;
+      border-top: 1px solid var(--border);
+      background: rgba(13, 20, 36, 0.85);
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .nav-btns { display: flex; gap: 10px; align-items: center; }
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      h1 { font-size: 32px; }
+      h2 { font-size: 24px; }
+      .stage { padding: 18px; overflow-y: auto; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+<main class="stage">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide active">
+    <div class="kicker">AI Showcase Presentation · Optical Access Networks</div>
+    <h1>Autonomous GPON Fault Diagnosis<br/>&amp; Dual-Stage AI Command Center</h1>
+    <p class="lead">
+      A physics-accurate ITU-T G.984 Optical Distribution Network (ODN) simulator paired with
+      <strong>Unsupervised Anomaly Detection</strong>, a <strong>Multi-Model AI Ensemble</strong>,
+      <strong>Explainable AI (XAI)</strong>, <strong>Auto-OTDR Pinpointing</strong>, and a
+      <strong>Local Llama 3.2 Copilot</strong>.
+    </p>
+    <div style="margin-top: 24px;">
+      <span class="pill">ITU-T G.984 Class B+</span>
+      <span class="pill green">Dual-Stage AI (IsolationForest + Ensemble)</span>
+      <span class="pill indigo">Llama 3.2 via Ollama</span>
+      <span class="pill amber">Real-Time FastAPI + WebSockets</span>
+    </div>
+    <div class="grid-4" style="margin-top: 28px;">
+      <div class="box"><div class="kicker">Supervised AI</div><div class="metric-big">93.39%</div><p>Soft-Voting Ensemble (RF + HistGB + MLP)</p></div>
+      <div class="box"><div class="kicker">Zero-Day AI</div><div class="metric-big">88.33%</div><p>Unsupervised IsolationForest Detector</p></div>
+      <div class="box"><div class="kicker">Training Data</div><div class="metric-big">9,000</div><p>Balanced samples across 6 fault classes</p></div>
+      <div class="box"><div class="kicker">LLM Copilot</div><div class="metric-big">Llama 3.2</div><p>Local natural-language RCA &amp; actions</p></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PROBLEM & VISION -->
+  <section class="slide">
+    <div class="kicker">01 · The Challenge</div>
+    <h2>Why GPON Optical Networks Need Autonomous AI</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>❌ Traditional Reactive Operations</h3>
+        <ul>
+          <li><strong>Passive ODN Blind Spots:</strong> A 1:32 splitter tree has no active electronics between the OLT and customer ONTs.</li>
+          <li><strong>Ambiguous Symptoms:</strong> A drop in Rx power could be a pinched drop fiber (macro-bend), a contaminated ferrule, or an aging OLT laser.</li>
+          <li><strong>Expensive Truck Rolls:</strong> Technicians arrive without knowing whether to bring a <em>one-click IPA cleaner</em>, an <em>OTDR</em>, or a <em>replacement SFP</em>.</li>
+        </ul>
+      </div>
+      <div class="box" style="border-color: rgba(56,189,248,0.45);">
+        <h3>✅ Our AI-Driven Solution</h3>
+        <ul>
+          <li><strong>Real-Time Fault Classification:</strong> Distinguishes 6 physical &amp; transceiver states in sub-millisecond inference.</li>
+          <li><strong>Zero-Day Anomaly Guard:</strong> Unsupervised <code>IsolationForest</code> flags unseen anomalies outside training labels.</li>
+          <li><strong>Exact Fault Pinpointing:</strong> Auto-triggers synthetic OTDR scans to locate breaks/bends to the meter.</li>
+          <li><strong>Human-Readable Copilot:</strong> Local <code>Llama 3.2</code> translates raw metrics into clear technician instructions.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: ARCHITECTURE -->
+  <section class="slide">
+    <div class="kicker">02 · System Architecture</div>
+    <h2>End-to-End Real-Time AI Pipeline</h2>
+    <div class="box" style="margin-top: 14px; padding: 18px;">
+      <svg viewBox="0 0 1100 280" style="width:100%; height:auto; display:block;">
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 0, 8 4, 0 8" fill="#38bdf8" />
+          </marker>
+        </defs>
+        <!-- Boxes -->
+        <rect x="15" y="75" width="185" height="120" rx="12" fill="#121c33" stroke="#38bdf8" stroke-width="2"/>
+        <text x="107" y="108" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">ITU-T G.984 Physics</text>
+        <text x="107" y="132" fill="#8fa3c4" font-size="12" text-anchor="middle">Network.py &amp; ONT_agent</text>
+        <text x="107" y="152" fill="#34d399" font-size="11" text-anchor="middle">ONT_01 · ONT_02 · ONT_03</text>
+        <text x="107" y="172" fill="#8fa3c4" font-size="11" text-anchor="middle">1490nm + SFF-8472 DDM</text>
+
+        <line x1="200" y1="135" x2="245" y2="135" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+
+        <rect x="250" y="75" width="185" height="120" rx="12" fill="#121c33" stroke="#818cf8" stroke-width="2"/>
+        <text x="342" y="108" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Feature Engineering</text>
+        <text x="342" y="132" fill="#8fa3c4" font-size="12" text-anchor="middle">12 Physics Features</text>
+        <text x="342" y="152" fill="#a5b4fc" font-size="11" text-anchor="middle">excess_loss_db</text>
+        <text x="342" y="170" fill="#a5b4fc" font-size="11" text-anchor="middle">rx_tx_discrepancy · bias/T</text>
+
+        <line x1="435" y1="135" x2="480" y2="135" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+
+        <rect x="485" y="40" width="225" height="190" rx="12" fill="#121c33" stroke="#10b981" stroke-width="2"/>
+        <text x="597" y="72" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Dual-Stage AI Engine</text>
+        <rect x="502" y="88" width="191" height="44" rx="8" fill="#0d1424" stroke="#f59e0b"/>
+        <text x="597" y="107" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">Stage 1: IsolationForest</text>
+        <text x="597" y="123" fill="#8fa3c4" font-size="10.5" text-anchor="middle">Zero-Day Anomaly Score</text>
+        <rect x="502" y="144" width="191" height="68" rx="8" fill="#0d1424" stroke="#38bdf8"/>
+        <text x="597" y="164" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">Stage 2: Voting Ensemble</text>
+        <text x="597" y="182" fill="#cbd5e1" font-size="11" text-anchor="middle">RF + HistGB + Neural Net</text>
+        <text x="597" y="199" fill="#8fa3c4" font-size="10.5" text-anchor="middle">+ XAI + Health Forecast</text>
+
+        <line x1="710" y1="95" x2="760" y2="75" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+        <line x1="710" y1="175" x2="760" y2="195" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+
+        <rect x="765" y="28" width="165" height="92" rx="12" fill="#121c33" stroke="#f59e0b" stroke-width="2"/>
+        <text x="847" y="58" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">Auto-OTDR Scan</text>
+        <text x="847" y="80" fill="#fbbf24" font-size="11.5" text-anchor="middle">otdr.py Pinpoint</text>
+        <text x="847" y="100" fill="#8fa3c4" font-size="11" text-anchor="middle">Break / Bend Distance (km)</text>
+
+        <rect x="765" y="148" width="165" height="92" rx="12" fill="#121c33" stroke="#a5b4fc" stroke-width="2"/>
+        <text x="847" y="178" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">Llama 3.2 Copilot</text>
+        <text x="847" y="200" fill="#a5b4fc" font-size="11.5" text-anchor="middle">Local Ollama (11434)</text>
+        <text x="847" y="220" fill="#8fa3c4" font-size="11" text-anchor="middle">What · Why · Action</text>
+
+        <line x1="930" y1="75" x2="965" y2="115" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+        <line x1="930" y1="195" x2="965" y2="155" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arr)"/>
+
+        <rect x="970" y="75" width="118" height="120" rx="12" fill="#121c33" stroke="#34d399" stroke-width="2"/>
+        <text x="1029" y="118" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">Web NOC</text>
+        <text x="1029" y="138" fill="#34d399" font-size="11.5" text-anchor="middle">FastAPI + WS</text>
+        <text x="1029" y="158" fill="#8fa3c4" font-size="11" text-anchor="middle">Live 1.2s Tick</text>
+      </svg>
+    </div>
+    <p style="margin-top:14px; font-size:14px; color:var(--muted);">
+      Supports both <strong>Offline High-Speed Showcase Mode</strong> (in-process bus, zero external dependencies) and <strong>Distributed MQTT + InfluxDB 3 + Grafana Mode</strong>.
+    </p>
+  </section>
+
+  <!-- SLIDE 4: PHYSICS & FLEET -->
+  <section class="slide">
+    <div class="kicker">03 · Optical Physics &amp; Fleet Simulation</div>
+    <h2>ITU-T G.984 Link Budget &amp; SFF-8472 Transceiver DDM</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>🔬 Physical Layer Constants (<code>Network.py</code>)</h3>
+        <ul>
+          <li><strong>OLT Launch Power:</strong> <code>+3.0 dBm</code> (Class B+)</li>
+          <li><strong>Receiver Sensitivity:</strong> <code>-28.0 dBm</code> (Overload: <code>-8.0 dBm</code>)</li>
+          <li><strong>Fiber Attenuation:</strong> <code>0.25 dB/km</code> @ 1490nm DS, <code>0.35 dB/km</code> @ 1310nm US</li>
+          <li><strong>Passive Components:</strong> 1:32 Splitter (<code>17.2 dB</code>), SC/APC Connector (<code>0.40 dB</code>), Fusion Splice (<code>0.10 dB</code>)</li>
+          <li><strong>Realistic Noise:</strong> Photodiode RSSI Gaussian jitter (<code>σ = 0.07 dBm</code>) + DDM thermal/bias drift.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>🌐 Concurrent Multi-ONT Fleet</h3>
+        <table>
+          <thead><tr><th>ONT ID</th><th>Profile</th><th>Length</th><th>Conn / Splice</th><th>Baseline Loss</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">ONT_01</td><td>Residential Suburban</td><td class="mono">5.0 km</td><td class="mono">2 / 2</td><td class="mono">19.45 dB</td></tr>
+            <tr><td class="mono">ONT_02</td><td>Business Enterprise</td><td class="mono">8.5 km</td><td class="mono">2 / 3</td><td class="mono">20.43 dB</td></tr>
+            <tr><td class="mono">ONT_03</td><td>Rural Long-Reach</td><td class="mono">14.2 km</td><td class="mono">3 / 4</td><td class="mono">22.35 dB</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:12px; font-size:13px; color:var(--muted);">
+          6 injectable fault modes: <code>bend</code>, <code>dirty_connector</code>, <code>cut</code>, <code>laser_aging</code>, <code>thermal_stress</code>, and <code>restore</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: FEATURE ENGINEERING -->
+  <section class="slide">
+    <div class="kicker">04 · AI Foundation</div>
+    <h2>Physics-Informed Feature Engineering (12 Features)</h2>
+    <p class="lead">Raw telemetry varies by fiber length and splitter ratio. We engineered 3 physics-normalized features that isolate faults regardless of topology:</p>
+    <div class="grid-3">
+      <div class="box" style="border-color: rgba(56,189,248,0.45);">
+        <h3>1. <code>excess_loss_db</code></h3>
+        <div class="metric-big" style="font-size:26px;">#1 Feature (22.9%)</div>
+        <p><code>total_loss_db - expected_baseline_loss</code><br/>Strips out fiber length &amp; splitter attenuation to expose pure fault insertion loss.</p>
+      </div>
+      <div class="box" style="border-color: rgba(129,140,248,0.45);">
+        <h3>2. <code>bias_temp_ratio</code></h3>
+        <div class="metric-big" style="font-size:26px;">#4 Feature (10.5%)</div>
+        <p><code>laser_bias_current_ma / temperature_c</code><br/>Cleanly separates <strong>Laser Aging</strong> (high bias, normal temp) from <strong>Thermal Stress</strong> (high temp).</p>
+      </div>
+      <div class="box" style="border-color: rgba(16,185,129,0.45);">
+        <h3>3. <code>rx_tx_discrepancy_db</code></h3>
+        <div class="metric-big" style="font-size:26px;">#5 Feature (10.2%)</div>
+        <p><code>(3.0 - total_loss_db) - rx_power_dbm</code><br/>Detects OLT TX power droop caused by laser diode degradation vs. passive fiber loss.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: DUAL-STAGE AI -->
+  <section class="slide">
+    <div class="kicker">05 · AI Architecture Upgrade</div>
+    <h2>Dual-Stage Intelligence: Zero-Day + Multi-Model Ensemble</h2>
+    <div class="grid-2">
+      <div class="box" style="border-color: rgba(245,158,11,0.45);">
+        <h3>🛡️ Stage 1: Unsupervised <code>IsolationForest</code></h3>
+        <ul>
+          <li>Trained <strong>exclusively on Healthy baseline</strong> samples (no fault labels).</li>
+          <li>Computes a continuous <strong>Zero-Day Anomaly Score (0–100%)</strong>.</li>
+          <li><strong>Why it matters:</strong> Supervised classifiers can only pick from known classes; <code>IsolationForest</code> catches <em>novel or compound faults</em> never seen during training.</li>
+          <li>Achieves <strong>88.33%</strong> Healthy-vs-Fault separation unsupervised.</li>
+        </ul>
+      </div>
+      <div class="box" style="border-color: rgba(56,189,248,0.45);">
+        <h3>🧠 Stage 2: Soft-Voting AI Ensemble</h3>
+        <ul>
+          <li>Combines 3 diverse ML families with soft probability voting (weights <code>2:2:1</code>):</li>
+          <li><strong>Random Forest</strong> (200 trees, balanced class weights)</li>
+          <li><strong>HistGradientBoosting</strong> (200 iterations, depth 8)</li>
+          <li><strong>Neural Network MLP</strong> (StandardScaler + 64×32 hidden layers)</li>
+          <li><strong>Live Consensus:</strong> UI displays all 3 models' individual votes in real time!</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6B: HOW TRAINING WORKS -->
+  <section class="slide">
+    <div class="kicker">05B · Training Pipeline Deep Dive</div>
+    <h2>How the AI Models Are Trained (<code>generate_dataset.py</code> → <code>train_model.py</code>)</h2>
+    <div class="grid-3">
+      <div class="box">
+        <h3>1️⃣ Synthetic Physics Dataset</h3>
+        <ul>
+          <li><code>generate_dataset.py</code> simulates <strong>9,000</strong> samples (<strong>1,500 per class</strong> across 6 states).</li>
+          <li>Randomizes fiber length (1–18 km), splitters (<code>1:16</code>–<code>1:64</code>), RSSI noise, and DDM drift.</li>
+          <li>Injects realistic fault signatures (e.g., +3–12 dB bend, +10–22 mA laser aging, 68–85°C heat).</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>2️⃣ Stratified Split &amp; Scaling</h3>
+        <ul>
+          <li><strong>80% Train (7,200)</strong> / <strong>20% Test (1,800)</strong> stratified so every fault class has exact representation.</li>
+          <li>Computes the <strong>12 physics-engineered features</strong> for every row.</li>
+          <li><code>MLP</code> neural network applies <code>StandardScaler</code> (zero mean, unit variance); tree models use raw scale.</li>
+        </ul>
+      </div>
+      <div class="box" style="border-color: rgba(245,158,11,0.45);">
+        <h3>3️⃣ Dual-Track Training</h3>
+        <ul>
+          <li><strong>Supervised Track:</strong> Trains <code>RandomForest</code> (200 trees), <code>HistGradientBoosting</code> (200 iter), and <code>MLP</code> (64×32) on all 6 classes.</li>
+          <li><strong>Unsupervised Track:</strong> Filters <em>only</em> <code>Healthy</code> training rows to fit <code>IsolationForest</code> as a zero-day anomaly baseline.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6C: HOW WE COMBINE ALL ANSWERS INTO ONE DECISION -->
+  <section class="slide">
+    <div class="kicker">05C · Decision &amp; Fusion Engine</div>
+    <h2>How the AI Combines All Answers Into One Fiber State</h2>
+    <p class="lead">Instead of relying on one model, every live telemetry packet goes through a <strong>Weighted Soft-Voting Fusion</strong> pipeline:</p>
+    <div class="grid-2">
+      <div class="box" style="border-color: rgba(56,189,248,0.45);">
+        <h3>🧮 Weighted Soft-Voting Formula</h3>
+        <p style="margin-bottom:10px;">Each model outputs a <strong>probability vector</strong> across all 6 fiber states—not just a single label. We combine them using weights <code>[2, 2, 1]</code>:</p>
+        <div style="background:#070b14; border:1px solid var(--border); border-radius:8px; padding:12px; font-family:var(--mono); font-size:13px; color:#7dd3fc; margin-bottom:10px;">
+          P_final(class) = (2·P_RF + 2·P_HistGB + 1·P_MLP) / 5<br/>
+          Decision = argmax( P_final(class) )
+        </div>
+        <ul>
+          <li><strong>Why Soft-Voting?</strong> If two models are uncertain (e.g. 52% vs 48%) while one is 98% sure, probability averaging preserves confidence instead of losing it in a hard vote.</li>
+          <li><strong>Tree + Boosting + Neural Net:</strong> Balances decision boundaries across orthogonal model families.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>🔎 Concrete Example: Live Telemetry Decision</h3>
+        <table>
+          <thead><tr><th>Model (Weight)</th><th>Fiber_Bend</th><th>Dirty_Conn</th><th>Other 4</th></tr></thead>
+          <tbody>
+            <tr><td>Random Forest (×2)</td><td class="mono" style="color:#34d399;">96.0%</td><td class="mono">4.0%</td><td class="mono">0.0%</td></tr>
+            <tr><td>HistGradientBoosting (×2)</td><td class="mono" style="color:#34d399;">94.0%</td><td class="mono">6.0%</td><td class="mono">0.0%</td></tr>
+            <tr><td>Neural Net MLP (×1)</td><td class="mono" style="color:#34d399;">98.0%</td><td class="mono">2.0%</td><td class="mono">0.0%</td></tr>
+            <tr style="background:rgba(56,189,248,0.12);"><td><strong>Final Ensemble</strong></td><td class="mono" style="color:#38bdf8;"><strong>95.6%</strong></td><td class="mono">4.4%</td><td class="mono">0.0%</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:10px; font-size:13px; color:#cbd5e1;">
+          <strong>Final Decision:</strong> <code>Fiber_Bend</code> (95.6% confidence) → triggers <strong>XAI</strong> + <strong>Auto-OTDR</strong> + <strong>Llama 3.2</strong>!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: BENCHMARK & CONFUSION MATRIX -->
+  <section class="slide">
+    <div class="kicker">06 · Model Benchmarks</div>
+    <h2>Multi-Model Evaluation (1,800 Stratified Test Samples)</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>📊 Classifier Benchmark Comparison</h3>
+        <table>
+          <thead><tr><th>Model</th><th>Accuracy</th><th>Macro-F1</th><th>Train Time</th></tr></thead>
+          <tbody>
+            <tr><td>Random Forest (200)</td><td class="mono">93.50%</td><td class="mono">93.42%</td><td class="mono">4.00s</td></tr>
+            <tr><td>Neural Network (MLP 64×32)</td><td class="mono">93.44%</td><td class="mono">93.38%</td><td class="mono">16.44s</td></tr>
+            <tr style="background:rgba(56,189,248,0.1);"><td><strong>Soft-Voting AI Ensemble</strong></td><td class="mono"><strong>93.39%</strong></td><td class="mono"><strong>93.34%</strong></td><td class="mono">31.64s</td></tr>
+            <tr><td>HistGradientBoosting</td><td class="mono">93.00%</td><td class="mono">92.98%</td><td class="mono">10.60s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box">
+        <h3>🎯 Per-Class F1 Performance</h3>
+        <div class="bar-row"><div class="bar-top"><span>Healthy</span><span class="mono">100.0%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#10b981;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>Fiber_Cut</span><span class="mono">100.0%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#10b981;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>Laser_Aging</span><span class="mono">100.0%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#10b981;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>Thermal_Stress</span><span class="mono">100.0%</span></div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#10b981;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>Dirty_Connector (2.5–6 dB)</span><span class="mono">81.7%</span></div><div class="bar-track"><div class="bar-fill" style="width:81.7%; background:#f59e0b;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>Fiber_Bend (3–12 dB)</span><span class="mono">78.4%</span></div><div class="bar-track"><div class="bar-fill" style="width:78.4%; background:#f59e0b;"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: XAI & PREDICTIVE HEALTH -->
+  <section class="slide">
+    <div class="kicker">07 · Explainable &amp; Predictive AI</div>
+    <h2>Global Feature Importances &amp; Link Health Forecasting</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>🔍 Top Global Feature Importances</h3>
+        <div class="bar-row"><div class="bar-top"><span>excess_loss_db (Engineered)</span><span class="mono">22.94%</span></div><div class="bar-track"><div class="bar-fill" style="width:95%;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>laser_bias_current_ma</span><span class="mono">12.09%</span></div><div class="bar-track"><div class="bar-fill" style="width:52%;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>temperature_c</span><span class="mono">11.64%</span></div><div class="bar-track"><div class="bar-fill" style="width:50%;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>bias_temp_ratio (Engineered)</span><span class="mono">10.53%</span></div><div class="bar-track"><div class="bar-fill" style="width:45%;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>rx_tx_discrepancy_db (Engineered)</span><span class="mono">10.15%</span></div><div class="bar-track"><div class="bar-fill" style="width:44%;"></div></div></div>
+        <div class="bar-row"><div class="bar-top"><span>total_loss_db / margin / rx_power</span><span class="mono">25.07%</span></div><div class="bar-track"><div class="bar-fill" style="width:60%; background:#475569;"></div></div></div>
+      </div>
+      <div class="box">
+        <h3>📈 Real-Time XAI &amp; Health Forecasting</h3>
+        <ul>
+          <li><strong>Per-Prediction XAI:</strong> Compares live telemetry against ITU-T G.984 baselines weighted by model importance so engineers see <em>why</em> a fault was flagged.</li>
+          <li><strong>Link Health Index (0–100):</strong> Fuses optical margin, thermal headroom, laser bias, and anomaly score.</li>
+          <li><strong>Rolling Slope Forecast:</strong> Tracks 12-tick history per ONT to warn when margin or bias is trending toward failure (<code>Stable</code> → <code>Degrading</code> → <code>Critical</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: AUTO OTDR -->
+  <section class="slide">
+    <div class="kicker">08 · Physical Layer Localization</div>
+    <h2>Auto-Triggered OTDR Backscatter Pinpointing</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>📡 Closed-Loop AI → OTDR</h3>
+        <ul>
+          <li>When the AI Ensemble classifies a physical-layer fault (<code>Fiber_Cut</code>, <code>Fiber_Bend</code>, or <code>Dirty_Connector</code>), it <strong>automatically triggers</strong> <code>otdr.py</code>.</li>
+          <li>Simulates Rayleigh backscatter attenuation + Fresnel reflection spikes + event insertion losses across the fiber.</li>
+          <li>Pinpoints the exact distance in <strong>km</strong> (e.g., <code>3.10 km</code> bend or <code>10.51 km</code> fiber break) on the live dashboard.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>🎯 Field Dispatch Impact</h3>
+        <p style="margin-bottom:12px;">Instead of driving a 14.2 km rural route searching for a break:</p>
+        <div class="metric-big" style="color:#f87171;">FAULT @ 10.51 km</div>
+        <p>The AI identifies <strong>Fiber_Cut</strong> (100% confidence), computes the exact splice point, and dispatches an emergency fusion-splice crew directly to the fault.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: LLAMA 3.2 COPILOT -->
+  <section class="slide">
+    <div class="kicker">09 · Generative AI Explanation Layer</div>
+    <h2>Local Llama 3.2 AI Copilot (via Ollama)</h2>
+    <div class="grid-2">
+      <div class="box" style="border-color: rgba(129,140,248,0.5);">
+        <h3>🦙 How It Works (<code>llama_explainer.py</code>)</h3>
+        <ul>
+          <li>Runs <strong>100% locally</strong> using <code>llama3.2:latest</code> on Ollama (<code>127.0.0.1:11434</code>) — zero cloud API keys or internet needed.</li>
+          <li><strong>Non-Blocking Async Architecture:</strong> Triggered in a background thread on fault transitions or via <em>Explain Now</em> so the 1.2s telemetry stream never stalls.</li>
+          <li><strong>Structured JSON Output:</strong> Synthesizes telemetry + Ensemble votes + XAI + OTDR into 3 clear fields:
+            <br/><code>what_is_happening</code> · <code>explanation</code> · <code>recommended_action</code></li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>💬 Example Live Output</h3>
+        <p style="font-size:13px; color:var(--accent); margin-bottom:8px;"><strong>Source:</strong> Llama 3.2 (Ollama Live)</p>
+        <p style="margin-bottom:8px;"><strong>What Is Happening:</strong> Fiber Bend detected on ONT_01 with 99.7% confidence (+8.5 dB loss at 3.10 km).</p>
+        <p style="margin-bottom:8px;"><strong>Why:</strong> Excess loss (+8.5 dB) and optical margin drop to 2.9 dB while laser bias &amp; temperature remain nominal.</p>
+        <p><strong>Recommended Action:</strong> Dispatch technician to 3.10 km mark to inspect drop cable bend radius and relieve tight cable ties.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: LIVE DEMO -->
+  <section class="slide">
+    <div class="kicker">10 · Live Demonstration</div>
+    <h2>Ready for the 50-Second Keynote Demo &amp; Live Q&amp;A</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>🎬 Automated 7-Step Keynote Sequence</h3>
+        <ul>
+          <li><strong>Step 1:</strong> Healthy ODN Baseline (3/3 AI consensus)</li>
+          <li><strong>Step 2:</strong> Macro-Bend on <code>ONT_01</code> (+8.5 dB @ 3.10 km + Auto-OTDR)</li>
+          <li><strong>Step 3:</strong> Dirty Connector on <code>ONT_02</code> (+3.8 dB @ 7.48 km)</li>
+          <li><strong>Step 4:</strong> Critical Fiber Cut on <code>ONT_03</code> (LOS @ 10.50 km)</li>
+          <li><strong>Step 5:</strong> Laser Diode Aging on <code>ONT_01</code> (+14 mA bias)</li>
+          <li><strong>Step 6:</strong> Thermal Stress on <code>ONT_02</code> (+32°C)</li>
+          <li><strong>Step 7:</strong> Automated Network Restoration</li>
+        </ul>
+      </div>
+      <div class="box" style="display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:14px;">
+        <h3>🚀 Launch the Command Center</h3>
+        <p>Run <code>launch_showcase.bat</code> or open the live dashboard directly if the server is running:</p>
+        <a href="http://127.0.0.1:8000" target="_blank" style="text-decoration:none;">
+          <button class="primary" style="font-size:15px; padding:12px 20px;">Open Live AI Command Center →</button>
+        </a>
+        <p style="font-size:12.5px; color:var(--muted);">Tip: Use the Fault Injection Console at the bottom of the dashboard for live audience Q&amp;A!</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>GPON AI Fault Diagnosis Showcase · Use <strong>←</strong> / <strong>→</strong> or <strong>Space</strong> to navigate</div>
+  <div class="nav-btns">
+    <span id="slide-counter" style="font-family:var(--mono); margin-right:6px;">1 / 13</span>
+    <button onclick="prevSlide()">← Prev</button>
+    <button class="primary" onclick="nextSlide()">Next →</button>
+  </div>
+</footer>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  let idx = 0;
+
+  function showSlide(n) {
+    idx = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+    document.getElementById("slide-counter").textContent = `${idx + 1} / ${slides.length}`;
+    document.getElementById("progress-fill").style.width = `${((idx + 1) / slides.length) * 100}%`;
+  }
+
+  function nextSlide() { showSlide(idx + 1); }
+  function prevSlide() { showSlide(idx - 1); }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+      e.preventDefault();
+      nextSlide();
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault();
+      prevSlide();
+    }
+  });
+
+  showSlide(0);
+</script>
+</body>
+</html>
